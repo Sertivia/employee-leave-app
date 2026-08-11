@@ -1,0 +1,88 @@
+/*
+ * FILE DEMO UNTUK TRAINING SONARCLOUD
+ * ------------------------------------
+ * File ini SENGAJA berisi kode dengan masalah kualitas & keamanan.
+ * JANGAN dijadikan .java aktif di project asli.
+ *
+ * Cara pakai saat sesi training:
+ * 1. Rename file ini jadi BadPracticeExample.java
+ * 2. Pindahkan ke src/main/java/com/ptmaju/leave/demo/
+ * 3. Commit & push ke branch feature, buka Merge Request
+ * 4. Lihat pipeline GitLab gagal di stage "sonarcloud-check"
+ * 5. Buka SonarCloud -> tab Issues, tunjukkan detail tiap temuan
+ * 6. Perbaiki satu per satu bersama peserta, lalu push ulang
+ */
+
+package com.ptmaju.leave.demo;
+
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
+
+public class BadPracticeExample {
+
+    // (1) SECURITY HOTSPOT / VULNERABILITY - Blocker
+    // Kredensial di-hardcode langsung di kode sumber.
+    private static final String DB_PASSWORD = "admin123";
+    private static final String DB_USER = "root";
+
+    // (2) BUG - Critical
+    // Tidak ada null check sebelum memanggil method, berpotensi NullPointerException.
+    public int getNameLength(String name) {
+        return name.length();
+    }
+
+    // (3) SECURITY VULNERABILITY - SQL Injection (Blocker)
+    // Query dibangun dengan concatenation string, bukan PreparedStatement.
+    public void findEmployeeByName(String employeeName) throws Exception {
+        Connection conn = DriverManager.getConnection(
+                "jdbc:mysql://localhost:3306/leavedb", DB_USER, DB_PASSWORD);
+        Statement stmt = conn.createStatement();
+        String query = "SELECT * FROM employees WHERE name = '" + employeeName + "'";
+        stmt.executeQuery(query);
+        // (4) BUG - Resource leak: Connection & Statement tidak pernah ditutup (no try-with-resources)
+    }
+
+    // (5) CODE SMELL - Cognitive Complexity terlalu tinggi
+    public String classifyLeaveDuration(int days) {
+        if (days > 0) {
+            if (days <= 3) {
+                if (days == 1) {
+                    return "Single day";
+                } else {
+                    if (days == 2) {
+                        return "Short leave";
+                    } else {
+                        return "Extended short leave";
+                    }
+                }
+            } else {
+                if (days <= 7) {
+                    return "One week leave";
+                } else {
+                    if (days <= 14) {
+                        return "Two week leave";
+                    } else {
+                        return "Long leave";
+                    }
+                }
+            }
+        } else {
+            return "Invalid";
+        }
+    }
+
+    // (6) CODE SMELL - Duplicated code block (mirip method di LeaveService)
+    public long calculateLeaveDaysDuplicate(java.time.LocalDate start, java.time.LocalDate end) {
+        return java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1;
+    }
+
+    // (7) CODE SMELL - Empty catch block, exception ditelan begitu saja
+    public void riskyOperation() {
+        try {
+            Thread.sleep(1000);
+        } catch (InterruptedException e) {
+            // sengaja dikosongkan - contoh anti-pattern
+        }
+    }
+}
